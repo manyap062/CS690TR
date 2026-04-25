@@ -1,0 +1,10 @@
+dataset/
+preprocessed/
+.venv/
+**/__pycache__/
+*.pyc
+.DS_Store
+
+# features/ emailed
+# features/
+features/
