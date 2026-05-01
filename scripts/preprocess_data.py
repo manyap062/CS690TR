@@ -118,7 +118,14 @@ def load_raw_data(file_path, config):
     """
     df = pd.read_csv(file_path)
 
-    acc_raw = df[['Acc_X_LeftWrist', 'Acc_Y_LeftWrist', 'Acc_Z_LeftWrist']].values
+    #left wrist
+    #acc_raw = df[['Acc_X_LeftWrist', 'Acc_Y_LeftWrist', 'Acc_Z_LeftWrist']].values
+
+    #lower back
+    acc_raw = df[['Acc_X_LowerBack', 'Acc_Y_LowerBack', 'Acc_Z_LowerBack']].values
+
+    #right wrist
+    #acc_raw = df[['Acc_X_RightWrist', 'Acc_Y_RightWrist', 'Acc_Z_RightWrist']].values
     labels = df['Activity'].values
 
     # Convert m/s^2 to g
@@ -269,13 +276,13 @@ def preprocess_one_subject(file_path, subject_id, config, output_dir):
     # Save HDF5 files
     os.makedirs(output_dir, exist_ok=True)
 
-    h5_acc = os.path.join(output_dir, f"Data_AccLabel_{subject_id}.h5")
+    h5_acc = os.path.join(output_dir, f"Data_AccLabel_{subject_id}_back.h5")
     with h5py.File(h5_acc, "w") as f:
         f.create_dataset("window_acc_raw", data=win_acc_raw)
         f.create_dataset("window_acc_filt_gravity", data=win_acc_filt_grav)
         f.create_dataset("window_label", data=win_labels)
 
-    h5_me = os.path.join(output_dir, f"Data_MeLabel_{subject_id}.h5")
+    h5_me = os.path.join(output_dir, f"Data_MeLabel_{subject_id}_back.h5")
     with h5py.File(h5_me, "w") as f:
         f.create_dataset("window_acc_raw", data=win_acc_raw)
         f.create_dataset("x_acc_filt", data=win_x_acc_filt)
