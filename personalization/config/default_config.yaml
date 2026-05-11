@@ -1,0 +1,37 @@
+# Default configuration overrides for the BioPM personalization pipeline.
+# Paths are normally supplied with --data_root and --output_root or BIOPM_DATA_ROOT/BIOPM_OUTPUT_ROOT.
+# Input from the upstream BioPM preprocessing module.
+# Leave FEATURES_PATH null to use --data_root/BIOPM_DATA_ROOT + features/biopm_features.npz,
+# or set it to a relative path such as:
+# ../<existing-biopm-preprocessing-folder>/outputs/biopm_features.npz
+FEATURES_PATH: null
+FEATURES_KEY: features
+LABELS_KEY: labels
+PIDS_KEY: pids
+
+BODY_LOCATION: LeftWrist
+K_VALUES: [1, 2, 3, 4, 5, 6]
+K_MAX_SUPPORT: 6
+OVERLAP_GAP: 1
+N_SEEDS: 5
+CPU_METHODS: [B0, M2, M3, M4, M5, M6]
+USE_GRAVITY: true
+LABEL_GRANULARITY: 12
+B0_FIXED_C: 1.0
+B0_USE_CV: false
+B0_C_GRID: [0.001, 0.01, 0.1, 1.0, 10.0]
+B0_CV_FOLDS: 5
+M2_LAMBDAS: [0.0, 0.25, 0.5, 0.75, 1.0]
+M3_C_VALUES: [0.001, 0.01, 0.1, 1.0]
+M5_K_NEIGHBORS: 7
+M5_ALPHA: 0.2
+M6_CONFIDENCE_THRESHOLD: 0.9
+M6_C_VALUES: [0.001, 0.01, 0.1, 1.0]
+LR_MAX_ITER: 2000
+LR_SOLVER: lbfgs
+LR_MULTI_CLASS: multinomial
+CACHE_TO_DISK: true
+CACHE_COMPRESS: true
+RESUME: true
+GLOBAL_SEED: 42
+EXPECTED_D: 1028
