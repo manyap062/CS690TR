@@ -218,20 +218,6 @@ Each result includes identifiers, config metadata, raw query predictions, probab
 
 Source models train only on non-held-out subjects. Support and query windows come only from the held-out target subject. Query labels are saved in raw fold files for evaluation but are not used by B0, M2, M3, M4, M5, or M6 for adaptation. M5 and M6 are transductive/semi-supervised because they inspect query embeddings or B0 query probabilities, but not true query labels.
 
-## Methodology Invariants
-
-This module preserves:
-
-- leave-one-subject-out evaluation
-- source subjects equal all non-held-out subjects
-- target support/query windows drawn only from held-out subject
-- one cache per `(pid, seed)`
-- max support pool built using `K_MAX_SUPPORT=max(K_VALUES)`
-- query set excludes the full support pool and ±`OVERLAP_GAP` neighbors
-- K-specific support extracted as nested subsets
-- primary macro-F1 over query-present classes
-- seed averages within subject before cross-subject summaries
-
 ## Dependency Boundary
 
 `requirements.txt` includes only packages needed to load preprocessed features, run personalization methods, evaluate, summarize, plot, and test this module. Raw BioPM preprocessing dependencies should stay with the upstream preprocessing folder.
