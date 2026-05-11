@@ -20,6 +20,56 @@ def resolve_result_dirs(output_root, preset, methods, results_dirs):
 
 
 def load_rows(result_dirs):
+    """
+    Load and validate experimental results from multiple output directories into a unified DataFrame.
+    
+    Scans each result directory for pickled result files (.pkl.gz), validates them against their
+    experiment configuration, and consolidates all results into a single DataFrame. Each result
+    file represents one experimental run (specific subject, method, feedback budget K, and random
+    seed). Invalid or stale results are skipped with warnings.
+    
+    The function performs two key validation steps:
+    1. Checks for config_used.json to enable validity checking
+    2. Uses is_done() to verify each result matches its declared experimental parameters
+    
+    Args:
+        result_dirs: Iterable of Path objects, each pointing to an experiment output directory
+                     Expected structure per directory:
+                     - config_used.json: experiment configuration (optional but recommended)
+                     - raw/*.pkl.gz: individual result files from experimental runs
+    
+    Returns:
+        DataFrame where each row represents one experimental run with columns:
+            Core identifiers:
+            - source_dir: path to the result directory
+            - experiment_preset: name of the experimental configuration
+            - pid: participant/subject ID
+            - K: feedback budget parameter
+            - seed: random seed for this run
+            - method, method_id: method identifier
+            - method_name: human-readable method name
+            
+            Performance metrics:
+            - macro_f1: overall macro-F1 score
+            - macro_f1_query_classes: macro-F1 on query set classes only
+            - macro_f1_subject_classes: macro-F1 on subject-specific classes
+            
+            Experimental metadata:
+            - n_support, n_query: dataset sizes
+            - elapsed_s: runtime in seconds
+            - sampling_mode, K_mode: data sampling configuration
+            - overlap_gap, K_max_support: additional sampling parameters
+            - classes_in_support, classes_in_query: class distribution info
+            - method_meta: method-specific metadata dictionary
+        
+        Returns empty DataFrame if no valid results found.
+    
+    Side effects:
+        Prints warnings to stdout for:
+        - Missing config_used.json files
+        - Stale/invalid results that don't match configuration
+        - Files that fail to load due to exceptions
+    """
     import json
     import pandas as pd
     from personalization.io_utils import _pkl_load
@@ -66,6 +116,53 @@ def load_rows(result_dirs):
 
 
 def summarize(df):
+    """
+    Compute multi-level statistical summaries of experimental results across subjects and methods.
+    
+    Performs a hierarchical aggregation pipeline that produces four complementary views of the data:
+    1. Per-subject averages (across random seeds)
+    2. Overall performance summaries (mean ± SE across subjects)
+    3. Per-subject deltas relative to baseline B0
+    4. Aggregate delta summaries (improvement over B0 with uncertainty)
+    
+    The function handles method name mapping, computes standard errors for statistical inference,
+    and aligns baseline comparisons across subjects for personalization analysis.
+    
+    Args:
+        df: DataFrame containing raw experimental results with required columns:
+            - method: method identifier
+            - method_name: human-readable method name (optional, used for labeling)
+            - K: feedback budget parameter
+            - pid: participant/subject identifier
+            - seed: random seed for that run
+            - macro_f1: primary performance metric
+            - n_support, n_query: dataset size metrics (optional)
+            - source_dir, experiment_preset: experiment metadata
+    
+    Returns:
+        Tuple of four DataFrames (psub, summary, delta, delta_summary):
+        
+        psub: Per-subject statistics with columns:
+            - macro_f1_mean_seeds: macro-F1 averaged over random seeds for each subject
+            - n_seeds: number of seeds averaged
+            - method_id, method_name: method identifiers
+            - plus grouping keys (source_dir, experiment_preset, method, K, pid)
+        
+        summary: Aggregate performance summary with columns:
+            - mean, std, count: statistics of macro_f1_mean_seeds across subjects
+            - se: standard error (std / sqrt(count))
+            - method_id, method_name: method identifiers
+            - plus grouping keys (source_dir, experiment_preset, method, K)
+        
+        delta: Per-subject improvement over B0 baseline with columns:
+            - delta_vs_B0: difference from B0's macro_f1_mean_seeds
+            - B0_macro_f1: baseline performance for comparison
+            - all columns from psub
+        
+        delta_summary: Aggregate delta statistics with same structure as summary but for delta_vs_B0
+        
+        All return empty DataFrames if input df is empty.
+    """
     import pandas as pd
     if df.empty:
         return pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()

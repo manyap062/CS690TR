@@ -15,6 +15,22 @@ from personalization.config import METHOD_COLORS, METHOD_LABELS, METHOD_STYLES
 
 
 def ensure_summary(output_root, preset, methods, out_dir):
+    """
+    Execute the summarize_results.py script to aggregate and summarize experimental results.
+    
+    This function acts as a subprocess wrapper that invokes the results summarization script
+    with the specified configuration. It constructs and runs a command-line call to process
+    results from multiple experimental methods and generate consolidated summary outputs.
+    
+    Args:
+        output_root: Root directory containing the raw experimental output data
+        preset: Name of the experiment preset/configuration to summarize
+        methods: List of method names whose results should be included in the summary
+        out_dir: Destination directory where the generated summary files will be saved
+    
+    Raises:
+        subprocess.CalledProcessError: If the summarization script fails to execute successfully
+    """
     script = Path(__file__).resolve().parent / "summarize_results.py"
     cmd = [sys.executable, str(script), "--experiment_preset", preset,
            "--methods", ",".join(methods), "--output_root", output_root,
@@ -23,6 +39,29 @@ def ensure_summary(output_root, preset, methods, out_dir):
 
 
 def plot_feedback(summary, fig_dir):
+    """
+    Generate and save a line plot showing how model performance varies with feedback budget.
+    
+    Creates a visualization comparing multiple methods' macro-F1 scores across different
+    feedback budget values (K). Each method is plotted as a separate line with error bands
+    representing standard error across subjects. The plot uses predefined color schemes and
+    line styles from METHOD_COLORS, METHOD_LABELS, and METHOD_STYLES dictionaries.
+    
+    Args:
+        summary: DataFrame containing columns ['method', 'K', 'mean', 'se'] where:
+                 - method: identifier for each experimental method
+                 - K: feedback budget (x-axis values)
+                 - mean: average macro-F1 score across subjects
+                 - se: standard error of the macro-F1 score
+        fig_dir: Path object specifying the directory where the plot will be saved
+    
+    Returns:
+        None. Saves the plot as 'feedback_curve_macro_f1.png' in fig_dir.
+        If summary is empty, returns immediately without creating a plot.
+    
+    Output:
+        PNG file at fig_dir/feedback_curve_macro_f1.png with 220 DPI resolution
+    """
     import matplotlib.pyplot as plt
     if summary.empty:
         return
@@ -45,6 +84,30 @@ def plot_feedback(summary, fig_dir):
 
 
 def plot_delta(delta_summary, fig_dir):
+    """
+    Generate and save a line plot showing performance improvements relative to baseline (B0).
+    
+    Creates a visualization comparing methods' performance gains over the baseline method B0
+    across different feedback budgets. Each method's delta (difference from B0) is plotted
+    with error bands, and a horizontal line at y=0 marks the baseline performance level.
+    The B0 method itself is excluded from the plot since its delta would always be zero.
+    
+    Args:
+        delta_summary: DataFrame containing columns ['method', 'K', 'mean', 'se'] where:
+                       - method: identifier for each experimental method
+                       - K: feedback budget (x-axis values)
+                       - mean: average improvement in macro-F1 relative to B0
+                       - se: standard error of the delta metric
+        fig_dir: Path object specifying the directory where the plot will be saved
+    
+    Returns:
+        None. Saves the plot as 'delta_vs_B0.png' in fig_dir.
+        If delta_summary is empty or contains only B0, returns without creating a plot.
+    
+    Output:
+        PNG file at fig_dir/delta_vs_B0.png with 220 DPI resolution showing personalization
+        gains with shaded confidence intervals (mean ± 1 SE)
+    """
     import matplotlib.pyplot as plt
     if delta_summary.empty:
         return
@@ -69,6 +132,31 @@ def plot_delta(delta_summary, fig_dir):
 
 
 def plot_variance(psub, fig_dir):
+    """
+    Generate and save a line plot showing inter-subject variability in model performance.
+    
+    Creates a visualization displaying how much performance varies across different subjects
+    for each method at different feedback budgets. The standard deviation across subjects is
+    computed from their averaged macro-F1 scores (averaged over random seeds), providing
+    insight into whether methods produce consistent results across the population or show
+    high individual variability.
+    
+    Args:
+        psub: DataFrame containing columns ['method', 'K', 'macro_f1_mean_seeds'] where:
+              - method: identifier for each experimental method
+              - K: feedback budget
+              - macro_f1_mean_seeds: macro-F1 score for a subject (averaged across random seeds)
+              Each row represents one subject's performance for a given method and K value.
+        fig_dir: Path object specifying the directory where the plot will be saved
+    
+    Returns:
+        None. Saves the plot as 'variance_curve_subject_std.png' in fig_dir.
+        If psub is empty, returns immediately without creating a plot.
+    
+    Output:
+        PNG file at fig_dir/variance_curve_subject_std.png with 220 DPI resolution showing
+        how consistently each method performs across different subjects
+    """
     import matplotlib.pyplot as plt
     if psub.empty:
         return
