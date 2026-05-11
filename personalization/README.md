@@ -1,32 +1,11 @@
 # BioPM HAR Subject Personalization
 
-This folder is the **personalization** stage of a broader BioPM HAR workflow. It assumes another top-level folder in the collaborative repository has already converted raw wearable-sensor data into preprocessed BioPM feature windows. This module starts from those preprocessed feature windows and evaluates few-shot subject personalization under leave-one-subject-out (LOSO) evaluation.
+This folder is the **personalization** stage of a broader BioPM HAR workflow. This module starts from those preprocessed feature windows and evaluates few-shot subject personalization under leave-one-subject-out (LOSO) evaluation.
 
-The public method surface is intentionally limited to six methods: `B0`, `M2`, `M3`, `M4`, `M5`, and `M6`. Methods outside this kept surface, old notebooks, stale outputs, raw data, caches, and plots are intentionally not included.
 
-## Relationship To BioPM Preprocessing
+The preprocessing folder is responsible for loading raw data, preprocessing raw sensor data, extracting BioPM features, constructing windows, and saving feature-window files. This `personalization/` folder does **not** regenerate BioPM features or process raw sensor files.
 
-Expected collaborative layout:
-
-```text
-collaborative-repo/
-├── <existing-biopm-preprocessing-folder>/
-│   └── ... code that creates preprocessed BioPM window/features files ...
-└── personalization/
-    ├── README.md
-    ├── config/
-    ├── scripts/
-    ├── tests/
-    └── src/personalization/
-```
-
-The preprocessing folder is responsible for raw data loading, raw sensor preprocessing, BioPM feature extraction, window construction, and saving feature-window files. This `personalization/` folder does **not** regenerate BioPM features or process raw sensor files.
-
-## Research Question
-
-Can frozen BioPM embeddings support subject personalization for wearable-sensor HAR when a held-out subject provides only a small labeled support/calibration set? The main analysis asks how macro-F1 changes as K increases and whether support-based or transductive adaptation improves over a source-only logistic regression baseline.
-
-## Input Contract
+## Input 
 
 The personalization pipeline currently loads an already-preprocessed NumPy `.npz` feature file. The path is configurable; do not edit source code to point at data.
 
@@ -240,46 +219,7 @@ Each result includes identifiers, config metadata, raw query predictions, probab
 
 Source models train only on non-held-out subjects. Support and query windows come only from the held-out target subject. Query labels are saved in raw fold files for evaluation but are not used by B0, M2, M3, M4, M5, or M6 for adaptation. M5 and M6 are transductive/semi-supervised because they inspect query embeddings or B0 query probabilities, but not true query labels.
 
-## Methodology Invariants
-
-This module preserves:
-
-- leave-one-subject-out evaluation
-- source subjects equal all non-held-out subjects
-- target support/query windows drawn only from held-out subject
-- one cache per `(pid, seed)`
-- max support pool built using `K_MAX_SUPPORT=max(K_VALUES)`
-- query set excludes the full support pool and ±`OVERLAP_GAP` neighbors
-- K-specific support extracted as nested subsets
-- primary macro-F1 over query-present classes
-- seed averages within subject before cross-subject summaries
-
 ## Dependency Boundary
 
 `requirements.txt` includes only packages needed to load preprocessed features, run personalization methods, evaluate, summarize, plot, and test this module. Raw BioPM preprocessing dependencies should stay with the upstream preprocessing folder.
 
-## What Is Intentionally Not Included
-
-- Any runnable method outside `B0`, `M2`, `M3`, `M4`, `M5`, and `M6`
-- Raw-data preprocessing or BioPM feature extraction code
-- Old notebooks, stale exports, or previous experiment artifacts
-- Cluster job templates or submission scripts
-- Raw dataset files
-- Previous outputs, caches, logs, figures, or presentation artifacts
-
-## GitHub Setup After Codex
-
-Codex should not run these unless you explicitly ask. You can run them yourself after reviewing the clean folder:
-
-```bash
-git init
-git add .
-git commit -m "Add BioPM personalization module"
-git branch -M main
-git remote add origin <YOUR_GITHUB_REPO_URL>
-git push -u origin main
-```
-
-## Limitations
-
-Full experimental validation is not performed by repository setup. Static tests and smoke tests check that code paths execute, but final scientific claims require completed full runs and audit of all expected folds.
