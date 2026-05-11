@@ -1,34 +1,12 @@
 # BioPM HAR Subject Personalization
 
-This folder is the **personalization** stage of a broader BioPM HAR workflow. It assumes another top-level folder in the collaborative repository has already converted raw wearable-sensor data into preprocessed BioPM feature windows. This module starts from those preprocessed feature windows and evaluates few-shot subject personalization under leave-one-subject-out (LOSO) evaluation.
+This module starts from preprocessed feature windows and evaluates few-shot subject personalization under leave-one-subject-out (LOSO) evaluation.
 
-The public method surface is intentionally limited to six methods: `B0`, `M2`, `M3`, `M4`, `M5`, and `M6`. Methods outside this kept surface, old notebooks, stale outputs, raw data, caches, and plots are intentionally not included.
-
-## Relationship To BioPM Preprocessing
-
-Expected collaborative layout:
-
-```text
-collaborative-repo/
-├── <existing-biopm-preprocessing-folder>/
-│   └── ... code that creates preprocessed BioPM window/features files ...
-└── personalization/
-    ├── README.md
-    ├── config/
-    ├── scripts/
-    ├── tests/
-    └── src/personalization/
-```
-
-The preprocessing folder is responsible for raw data loading, raw sensor preprocessing, BioPM feature extraction, window construction, and saving feature-window files. This `personalization/` folder does **not** regenerate BioPM features or process raw sensor files.
-
-## Research Question
-
-Can frozen BioPM embeddings support subject personalization for wearable-sensor HAR when a held-out subject provides only a small labeled support/calibration set? The main analysis asks how macro-F1 changes as K increases and whether support-based or transductive adaptation improves over a source-only logistic regression baseline.
+The preprocessing folder is responsible for loading raw data, preprocessing raw sensor data, extracting BioPM features, constructing windows, and saving feature-window files. This `personalization/` folder does **not** regenerate BioPM features or process raw sensor files.
 
 ## Input Contract
 
-The personalization pipeline currently loads an already-preprocessed NumPy `.npz` feature file. The path is configurable; do not edit source code to point at data.
+The personalization pipeline currently loads an already-preprocessed NumPy `.npz` feature file. The path is configurable.
 
 Required `.npz` arrays by default:
 
@@ -60,7 +38,7 @@ FEATURES_PATH: ../<existing-biopm-preprocessing-folder>/outputs/biopm_features.n
 
 If `FEATURES_PATH` is not set, the fallback path is `${BIOPM_DATA_ROOT}/features/biopm_features.npz`.
 
-If the upstream preprocessing output uses different array names, set these config fields instead of changing source code:
+If the upstream preprocessing output uses different array names, set these config fields instead of changing the source code:
 
 ```yaml
 FEATURES_KEY: features
@@ -258,28 +236,3 @@ This module preserves:
 
 `requirements.txt` includes only packages needed to load preprocessed features, run personalization methods, evaluate, summarize, plot, and test this module. Raw BioPM preprocessing dependencies should stay with the upstream preprocessing folder.
 
-## What Is Intentionally Not Included
-
-- Any runnable method outside `B0`, `M2`, `M3`, `M4`, `M5`, and `M6`
-- Raw-data preprocessing or BioPM feature extraction code
-- Old notebooks, stale exports, or previous experiment artifacts
-- Cluster job templates or submission scripts
-- Raw dataset files
-- Previous outputs, caches, logs, figures, or presentation artifacts
-
-## GitHub Setup After Codex
-
-Codex should not run these unless you explicitly ask. You can run them yourself after reviewing the clean folder:
-
-```bash
-git init
-git add .
-git commit -m "Add BioPM personalization module"
-git branch -M main
-git remote add origin <YOUR_GITHUB_REPO_URL>
-git push -u origin main
-```
-
-## Limitations
-
-Full experimental validation is not performed by repository setup. Static tests and smoke tests check that code paths execute, but final scientific claims require completed full runs and audit of all expected folds.
